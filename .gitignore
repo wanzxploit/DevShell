@@ -1,0 +1,12 @@
+.gradle/
+.kotlin/
+local.properties
+build/
+app/build/
+rust/devshell-core/target/
+rust/devshell-core/.cargo/
+*.apk
+*.aab
+*.log
+microsd
+.DS_Store

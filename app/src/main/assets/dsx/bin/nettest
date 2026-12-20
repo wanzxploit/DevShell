@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+# nettest — bukti angka kecepatan unduh di dalam terminal DevShell.
+# T-3 (audit): versi lama memakai curl yang TIDAK ADA di rootfs → alat mati,
+# dan tes DNS-nya mengunduh 25 MB penuh. Versi ini: python3 murni (ada di
+# rootfs), DNS diukur saat lookup saja, dan unduhan dibatasi range kecil.
+#
+#   nettest                          → tes standar (DNS + Cloudflare, IPv4 vs IPv6)
+#   nettest https://host/file        → tes 20 MB pertama dari host itu
+import socket, ssl, sys, time
+from urllib.parse import urlparse
+
+def http_get(url, fam=socket.AF_INET, limit=None, timeout=30):
+    u = urlparse(url)
+    host, port = u.hostname, u.port or (443 if u.scheme == "https" else 80)
+    path = (u.path or "/") + (("?" + u.query) if u.query else "")
+    t0 = time.time()
+    ai = socket.getaddrinfo(host, port, fam, socket.SOCK_STREAM)[0]
+    t_dns = time.time() - t0
+    s = socket.socket(ai[0], ai[1], ai[2])
+    s.settimeout(timeout)
+    s.connect(ai[4])
+    if u.scheme == "https":
+        s = ssl.create_default_context().wrap_socket(s, server_hostname=host)
+    t_conn = time.time() - t0
+    hdr = {"Host": host, "User-Agent": "nettest/3-devshell",
+           "Accept-Encoding": "identity", "Connection": "close"}
+    if limit is not None:
+        hdr["Range"] = "bytes=0-%d" % (limit - 1)
+    req = "GET %s HTTP/1.1\r\n" % path + \
+          "".join("%s: %s\r\n" % kv for kv in hdr.items()) + "\r\n"
+    s.sendall(req.encode())
+    buf = b""
+    while b"\r\n\r\n" not in buf:
+        d = s.recv(65536)
+        if not d:
+            break
+        buf += d
+    head, _, body = buf.partition(b"\r\n\r\n")
+    n = len(body)
+    try:
+        while True:
+            d = s.recv(65536)
+            if not d:
+                break
+            n += len(d)
+    except socket.timeout:
+        pass
+    s.close()
+    return t_dns, t_conn, n, time.time() - t0
+
+def speed(url, fam, limit=None):
+    try:
+        dns, conn, n, t = http_get(url, fam, limit)
+        print("dns %.2fs · koneksi %.2fs" % (dns, conn))
+        print("kecepatan: %d B/s  (%d byte dalam %.2fs)" % (n / t if t > 0 else 0, n, t))
+    except Exception as e:
+        print("gagal:", e)
+
+C = "https://speed.cloudflare.com/__down?bytes="
+
+if len(sys.argv) > 1:
+    u = sys.argv[1]
+    print("== tes 20MB pertama dari: %s ==" % u)
+    speed(u, socket.AF_INET, 20 * 1024 * 1024)
+    print("pembanding sehat: Cloudflare ≈ 10.000.000 B/s (tes standar tanpa argumen)")
+    sys.exit(0)
+
+print("== DNS ==")
+try:
+    dns, _, n, _ = http_get(C + "1000000")
+    print("lookup dns: %.3fs  (di atas 1 detik = DNS lambat)" % dns)
+except Exception as e:
+    print("gagal:", e)
+    sys.exit(1)
+
+print()
+print("== unduh 10 MB via IPv4 ==")
+speed(C + "10000000", socket.AF_INET)
+
+print()
+print("== unduh 5 MB via IPv6 (opsional) ==")
+speed(C + "5000000", socket.AF_INET6)
+
+print()
+print("B/s ÷ 1.000.000 ≈ MB/s. IPv4 < 1 MB/s = jalurnya memang lambat:")
+print("• pakai VPN/tunnel? masukkan DevShell ke daftar app VPN (split tunneling)")
+print("• browser bisa QUIC/HTTP3 (UDP) — TCP klasik bisa diperlakukan beda ISP")
+print("• tes host tertentu:  nettest https://url-file-yang-lambat")

@@ -1,0 +1,7 @@
+
+[:platform_system == "Windows"]
+colorama>=0.4.6
+psutil
+
+[:python_version < "3.8"]
+typing_extensions

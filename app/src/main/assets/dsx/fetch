@@ -1,0 +1,26 @@
+#!/bin/bash
+# DevShell — info sistem saat login. Tool + logo dipilih dari Pengaturan → Info Sistem.
+# SEMUA tool SUDAH DI-BUNDLE di app dan terpasang otomatis — user tidak perlu unduh apa pun.
+TOOL=$(cat /root/.config/devshell/tool.conf 2>/dev/null); TOOL=${TOOL:-neofetch}
+L=$(cat "/root/.config/devshell/logos/$TOOL" 2>/dev/null); [ -z "$L" ] && L=kali
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+case "$TOOL" in
+    fastfetch)   have fastfetch && {
+        if [ "$L" = kali ]; then fastfetch --logo kali; else fastfetch --logo "$L"; fi
+        exit 0; } ;;
+    hyfetch)     have hyfetch && { hyfetch && exit 0; } ;;
+    screenfetch) have screenfetch && {
+        if [ "$L" = kali ]; then screenfetch; else screenfetch -A "$L"; fi
+        exit 0; } ;;
+    macchina)    have macchina && {
+        if [ "$L" = kali ]; then macchina; else macchina -t devshell; fi
+        exit 0; } ;;
+    pfetch)      have pfetch && {
+        if [ "$L" = kali ]; then pfetch; else PF_ASCII="$L" pfetch; fi
+        exit 0; } ;;
+esac
+
+# fallback: neofetch bawaan (logo custom bila dipilih)
+if [ "$L" = kali ]; then neofetch; else neofetch --ascii_distro "$L"; fi

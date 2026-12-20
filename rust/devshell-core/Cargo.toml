@@ -1,0 +1,23 @@
+[package]
+name = "devshell-core"
+version = "1.63.0"
+edition = "2021"
+description = "DevShell native core (JNI): ekstraksi tar.xz rootfs + SHA-256 streaming"
+license = "MIT"
+
+[lib]
+name = "devshellcore"
+crate-type = ["cdylib"]
+
+[dependencies]
+jni = "0.21"
+tar = "0.4"
+lzma-rs = "0.3"
+os_pipe = "1"
+sha2 = "0.10"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
