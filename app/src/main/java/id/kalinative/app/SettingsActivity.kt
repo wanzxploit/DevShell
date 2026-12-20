@@ -1190,32 +1190,94 @@ class SettingsActivity : LocActivity() {
     // code106: donasi -> popup kartu QRIS (gambar diunduh sekali lalu
     // di-cache lokal) + instruksi cara donasi
     private fun donateFlow() {
-        val box = cardBox()
-        cardTitle(box, getString(R.string.donate_btn))
-        cardMsg(box, getString(R.string.donate_instructions))
+        // code112: QRIS FULL-SCREEN — layar penuh khusus donasi, QR besar
+        // di kartu putih agar mudah dipindai kamera HP lain
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(card)
+            setPadding(dp * 24, dp * 18, dp * 24, dp * 24)
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+        root.addView(View(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 999f
+                setColor(line)
+            }
+        }, LinearLayout.LayoutParams(dp * 44, dp * 4).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            bottomMargin = dp * 18
+        })
+        root.addView(ImageView(this).apply {
+            setImageResource(R.drawable.kali_dragon)
+            layoutParams = LinearLayout.LayoutParams(dp * 60, dp * 60).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+            }
+        })
+        root.addView(TextView(this).apply {
+            text = getString(R.string.donate_btn)
+            setTextColor(Color.WHITE)
+            textSize = 21f
+            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(0, dp * 10, 0, 0)
+        })
+        root.addView(TextView(this).apply {
+            text = getString(R.string.donate_instructions)
+            setTextColor(dim)
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setPadding(dp * 8, dp * 10, dp * 8, 0)
+        })
         val img = ImageView(this).apply {
             adjustViewBounds = true
             scaleType = ImageView.ScaleType.FIT_CENTER
             visibility = View.GONE
         }
-        box.addView(img, LinearLayout.LayoutParams(
-            (dm.widthPixels * 0.62).toInt(), dp * 290).apply {
+        val imgCard = FrameLayout(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = 20f * dm.density
+                setColor(Color.WHITE)
+            }
+            setPadding(dp * 14, dp * 14, dp * 14, dp * 14)
+            addView(img, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT))
+        }
+        root.addView(imgCard, LinearLayout.LayoutParams(
+            (dm.widthPixels * 0.82).toInt(), dp * 340).apply {
             gravity = Gravity.CENTER_HORIZONTAL
-            topMargin = dp * 14
+            topMargin = dp * 18
         })
         val loading = TextView(this).apply {
             text = getString(R.string.donate_loading)
             setTextColor(dim)
             textSize = 13f
             gravity = Gravity.CENTER
-            setPadding(0, dp * 12, 0, 0)
+            setPadding(0, dp * 14, 0, 0)
         }
-        box.addView(loading)
-        val rb = btnRow(box)
+        root.addView(loading)
         val okBtn = pillButton(getString(R.string.act_done), true)
-        rb.addView(okBtn)
-        val dlg = showCool(box)
+        root.addView(okBtn, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            topMargin = dp * 20
+        })
+        val scrollRoot = ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(card)
+            addView(root, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        val dlg = android.app.AlertDialog.Builder(this).setView(scrollRoot)
+            .setCancelable(true).create()
         okBtn.setOnClickListener { dlg.dismiss() }
+        dlg.show()
+        dlg.window?.setBackgroundDrawable(
+            android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        dlg.window?.setLayout(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         val cacheF = java.io.File(cacheDir, "qris.jpg")
         Thread {
             try {
