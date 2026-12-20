@@ -95,15 +95,12 @@
             android:enabled="true"
             android:exported="true"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
-        <!-- code108: FileProvider untuk installer updater (APK unduhan app) -->
+        <!-- code111: provider updater milik sendiri (androidx FileProvider
+             terbukti tidak terbaket di dex rilis -> force close) -->
         <provider
-            android:name="androidx.core.provider.FileProvider"
+            android:name=".UpdateFileProvider"
             android:authorities="${applicationId}.provider"
             android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/file_paths" />
-        </provider>
+            android:grantUriPermissions="true" />
     </application>
 </manifest>

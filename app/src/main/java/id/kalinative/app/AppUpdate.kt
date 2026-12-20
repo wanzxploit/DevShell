@@ -2,7 +2,6 @@ package id.kalinative.app
 
 import android.content.Context
 import android.content.Intent
-import androidx.core.content.FileProvider
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -104,7 +103,7 @@ object AppUpdate {
     }
 
     fun installIntent(ctx: Context): Intent {
-        val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".provider", updateFile(ctx))
+        val uri = UpdateFileProvider.uriFor(ctx, updateFile(ctx))
         return Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, "application/vnd.android.package-archive")
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or
