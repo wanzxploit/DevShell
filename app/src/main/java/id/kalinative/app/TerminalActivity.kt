@@ -579,11 +579,9 @@ class TerminalActivity : LocActivity(), TerminalSessionClient, TerminalViewClien
                 // code108: changelog sekali per versi + cek update harian
                 try {
                     val spu = getSharedPreferences("devshell", MODE_PRIVATE)
-                    val manualExtra = intent?.getBooleanExtra("checkUpdate", false) == true ||
-                        intent?.getBooleanExtra("showChangelog", false) == true
-                    if (!manualExtra &&
-                        spu.getString("changelogSeen", "") != BuildConfig.VERSION_NAME)
-                        showChangelog()
+                    // code110: changelog TIDAK auto-tampil di startup
+                    // (menu-only) — dialog di detik pertama berisiko
+                    // BadToken saat transisi splash; menu Changelog aman.
                     if (intent?.getBooleanExtra("checkUpdate", false) == true) {
                         checkUpdates(true)
                     } else if (intent?.getBooleanExtra("showChangelog", false) == true) {
@@ -593,14 +591,22 @@ class TerminalActivity : LocActivity(), TerminalSessionClient, TerminalViewClien
                         if (System.currentTimeMillis() - last > 24L * 3600 * 1000) {
                             spu.edit().putLong("lastUpdateCheck",
                                 System.currentTimeMillis()).apply()
-                            Thread {
-                                try {
-                                    val rel = AppUpdate.fetchLatest()
-                                    if (rel != null && AppUpdate.isNewer(
-                                            rel.tag, BuildConfig.VERSION_NAME))
-                                        runOnUiThread { showUpdateDialog(rel) }
-                                } catch (_: Throwable) {}
-                            }.start()
+                            // code110: tunda 6 dtk — jangan dialog saat
+                            // activity belum sepenuhnya resumed
+                            android.os.Handler(android.os.Looper.getMainLooper())
+                                .postDelayed({
+                                    Thread {
+                                        try {
+                                            val rel = AppUpdate.fetchLatest()
+                                            if (rel != null && AppUpdate.isNewer(
+                                                    rel.tag, BuildConfig.VERSION_NAME))
+                                                runOnUiThread {
+                                                    try { showUpdateDialog(rel) }
+                                                    catch (_: Throwable) {}
+                                                }
+                                        } catch (_: Throwable) {}
+                                    }.start()
+                                }, 6000)
                         }
                     }
                 } catch (_: Throwable) {}
@@ -779,6 +785,7 @@ class TerminalActivity : LocActivity(), TerminalSessionClient, TerminalViewClien
     }
 
     private fun showChangelog() {
+        if (isFinishing || isDestroyed) return
         val dm = resources.displayMetrics
         val box = uiCardBox()
         uiTitle(box, getString(R.string.row_changelog))
@@ -854,6 +861,7 @@ class TerminalActivity : LocActivity(), TerminalSessionClient, TerminalViewClien
     }
 
     private fun showUpdateDialog(rel: AppUpdate.ReleaseInfo) {
+        if (isFinishing || isDestroyed) return
         val box = uiCardBox()
         uiTitle(box, getString(R.string.row_check_update))
         var msg = getString(R.string.update_available_msg, rel.tag)
@@ -947,9 +955,11 @@ class TerminalActivity : LocActivity(), TerminalSessionClient, TerminalViewClien
         setIntent(intent)
         val m = intent?.getStringExtra("mode")
         drawer?.closeDrawer(Gravity.START)
-        if (intent?.getBooleanExtra("showChangelog", false) == true) showChangelog()
-        else if (intent?.getBooleanExtra("checkUpdate", false) == true) checkUpdates(true)
-        else if (m != null) { startMode = m; newSession() }
+        try {
+            if (intent?.getBooleanExtra("showChangelog", false) == true) showChangelog()
+            else if (intent?.getBooleanExtra("checkUpdate", false) == true) checkUpdates(true)
+            else if (m != null) { startMode = m; newSession() }
+        } catch (_: Throwable) {}
     }
 
     companion object {
