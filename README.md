@@ -243,6 +243,6 @@ above and in the in-app License tab. Tools installed at runtime from the
 plugin store are third-party software under their own licenses.
 
 Offensive tools in the plugin catalog are for **systems you own or are
-authorized in writing to test** — only.
+authorized in writing to test** - only.
 
 Built by **Wanz Xploit**.
